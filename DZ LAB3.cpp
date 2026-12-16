@@ -1,6 +1,8 @@
 #include <iostream>
 #include <cmath>
-
+#include <stdexcept>
+#include <string>
+#include <windows.h>
 using namespace std;
 
 double f(double a, double b, double x)
@@ -8,46 +10,42 @@ double f(double a, double b, double x)
     return a * x * x * sin(x) + b;
 }
 
-int main()
+void checkValidInput()
 {
-    double a, b, x1, x2, eps;
+    if (cin.fail())
+    {
+        cin.clear();
+        cin.ignore(10000, '\n');
+        throw invalid_argument("Помилка: введено не число");
+    }
+}
 
-    cout << "Enter a: ";
-    cin >> a;
-    cout << "Enter b: ";
-    cin >> b;
-    cout << "Enter x1: ";
-    cin >> x1;
-    cout << "Enter x2: ";
-    cin >> x2;
-    cout << "Enter epsilon: ";
-    cin >> eps;
-
-
+void checkValidParams(double x1, double x2, double eps)
+{
     if (x1 >= x2)
     {
-        cout << "Error: x1 must be less than x2" << endl;
-        return 1;
+        throw out_of_range("Помилка: x1 має бути менше x2");
     }
     if (eps <= 0)
     {
-        cout << "Error: epsilon must be positive" << endl;
-        return 1;
+        throw out_of_range("Помилка: epsilon має бути більше 0");
     }
+}
 
+double bisection(double a, double b, double x1, double x2, double eps, int& iterations)
+{
     if (f(a, b, x1) * f(a, b, x2) > 0)
     {
-        cout << "No root on [x1, x2]" << endl;
-        return 1;
+        throw runtime_error("На проміжку [x1, x2] немає кореня (або їх парна кількість)");
     }
 
     double xmid;
-    int iter = 0;
+    iterations = 0;
 
     while ((x2 - x1) > eps)
     {
         xmid = (x1 + x2) / 2.0;
-        iter++;
+        iterations++;
 
         if (f(a, b, x1) * f(a, b, xmid) <= 0)
             x2 = xmid;
@@ -55,11 +53,50 @@ int main()
             x1 = xmid;
     }
 
-    xmid = (x1 + x2) / 2.0;
+    return (x1 + x2) / 2.0;
+}
 
-    cout << "Root x = " << xmid << endl;
-    cout << "f(x) = " << f(a, b, xmid) << endl;
-    cout << "Iterations: " << iter << endl;
+int main()
+{
+    SetConsoleOutputCP(65001);
+    SetConsoleCP(65001);
 
+    try
+    {
+        double a, b, x1, x2, eps;
+        int iterations = 0;
+
+        cout << "Enter a: ";
+        cin >> a;
+        checkValidInput();
+
+        cout << "Enter b: ";
+        cin >> b;
+        checkValidInput();
+
+        cout << "Enter x1: ";
+        cin >> x1;
+        checkValidInput();
+
+        cout << "Enter x2: ";
+        cin >> x2;
+        checkValidInput();
+
+        cout << "Enter epsilon: ";
+        cin >> eps;
+        checkValidInput();
+
+        checkValidParams(x1, x2, eps);
+
+        double root = bisection(a, b, x1, x2, eps, iterations);
+
+        cout << "\nRoot x = " << root << endl;
+        cout << "f(x) = " << f(a, b, root) << endl;
+        cout << "Iterations: " << iterations << endl;
+    }
+    catch (const exception& e)
+    {
+        cerr << "\n" << e.what() << endl;
+    }
 
 }
